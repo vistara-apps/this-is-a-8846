@@ -1,87 +1,82 @@
-import React, { useState } from 'react';
-import AppShell from './components/AppShell';
-import LandingPage from './components/LandingPage';
-import DeviceSelection from './components/DeviceSelection';
-import LocationInput from './components/LocationInput';
-import TechnicianMatching from './components/TechnicianMatching';
-import BookingConfirmation from './components/BookingConfirmation';
-import PaymentProcessing from './components/PaymentProcessing';
+import React, { useState } from 'react'
+import { AppShell } from './components/AppShell'
+import { HomeScreen } from './components/HomeScreen'
+import { BookingFlow } from './components/BookingFlow'
+import { TechnicianList } from './components/TechnicianList'
+import { PaymentScreen } from './components/PaymentScreen'
+import { RepairTracking } from './components/RepairTracking'
 
 function App() {
-  const [currentStep, setCurrentStep] = useState('landing');
-  const [bookingData, setBookingData] = useState({
-    deviceType: '',
-    issueDescription: '',
-    location: null,
-    selectedTime: '',
-    selectedTechnician: null,
-    quotedPrice: 0,
-  });
+  const [currentScreen, setCurrentScreen] = useState('home')
+  const [currentBooking, setCurrentBooking] = useState(null)
+  const [selectedTechnician, setSelectedTechnician] = useState(null)
 
-  const updateBookingData = (data) => {
-    setBookingData(prev => ({ ...prev, ...data }));
-  };
+  const handleBookingComplete = (bookingData) => {
+    setCurrentBooking(bookingData)
+    setCurrentScreen('technicians')
+  }
 
-  const renderCurrentStep = () => {
-    switch (currentStep) {
-      case 'landing':
-        return <LandingPage onStart={() => setCurrentStep('device-selection')} />;
-      case 'device-selection':
+  const handleTechnicianSelect = (technician) => {
+    setSelectedTechnician(technician)
+    setCurrentScreen('payment')
+  }
+
+  const handlePaymentComplete = () => {
+    setCurrentScreen('tracking')
+  }
+
+  const handleBackHome = () => {
+    setCurrentScreen('home')
+    setCurrentBooking(null)
+    setSelectedTechnician(null)
+  }
+
+  const renderScreen = () => {
+    switch (currentScreen) {
+      case 'home':
+        return <HomeScreen onStartBooking={() => setCurrentScreen('booking')} />
+      case 'booking':
         return (
-          <DeviceSelection 
-            onNext={(deviceData) => {
-              updateBookingData(deviceData);
-              setCurrentStep('location-input');
-            }}
-            onBack={() => setCurrentStep('landing')}
+          <BookingFlow
+            onComplete={handleBookingComplete}
+            onBack={() => setCurrentScreen('home')}
           />
-        );
-      case 'location-input':
+        )
+      case 'technicians':
         return (
-          <LocationInput 
-            onNext={(locationData) => {
-              updateBookingData(locationData);
-              setCurrentStep('technician-matching');
-            }}
-            onBack={() => setCurrentStep('device-selection')}
+          <TechnicianList
+            booking={currentBooking}
+            onSelectTechnician={handleTechnicianSelect}
+            onBack={() => setCurrentScreen('booking')}
           />
-        );
-      case 'technician-matching':
+        )
+      case 'payment':
         return (
-          <TechnicianMatching 
-            bookingData={bookingData}
-            onNext={(technicianData) => {
-              updateBookingData(technicianData);
-              setCurrentStep('booking-confirmation');
-            }}
-            onBack={() => setCurrentStep('location-input')}
+          <PaymentScreen
+            booking={currentBooking}
+            technician={selectedTechnician}
+            onComplete={handlePaymentComplete}
+            onBack={() => setCurrentScreen('technicians')}
           />
-        );
-      case 'booking-confirmation':
+        )
+      case 'tracking':
         return (
-          <BookingConfirmation 
-            bookingData={bookingData}
-            onConfirm={() => setCurrentStep('payment-processing')}
-            onBack={() => setCurrentStep('technician-matching')}
+          <RepairTracking
+            booking={currentBooking}
+            technician={selectedTechnician}
+            onComplete={handleBackHome}
           />
-        );
-      case 'payment-processing':
-        return (
-          <PaymentProcessing 
-            bookingData={bookingData}
-            onComplete={() => setCurrentStep('landing')}
-          />
-        );
+        )
       default:
-        return <LandingPage onStart={() => setCurrentStep('device-selection')} />;
+        return <HomeScreen onStartBooking={() => setCurrentScreen('booking')} />
     }
-  };
+  }
 
   return (
     <AppShell>
-      {renderCurrentStep()}
+      {renderScreen()}
     </AppShell>
-  );
+  )
 }
 
-export default App;
+export default App
